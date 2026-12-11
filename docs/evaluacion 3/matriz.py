@@ -97,3 +97,125 @@ df["Frecuencia"] = df["Frecuencia"].map({1: "Baja", 2: "Media", 3: "Alta"})
 
 df.to_csv("matriz_priorizacion.csv", index=False)
 df
+
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+
+hallazgos = [
+    ("P1", 3.0, 3, "Datos y código no recuperables"),
+    ("P2", 3.2, 3, "No se puede cancelar ni modificar"),
+    ("P3", 3.0, 3, "Botón atrás borra el avance"),
+    ("P4", 2.3, 2, "Horarios no visibles en tarjetas"),
+    ("P5", 2.2, 2, "Búsqueda sin canchas"),
+    ("P6", 2.3, 1, "Mensaje no explica la ausencia"),
+    ("P7", 1.7, 2, "Pasado y reservado con mismo texto"),
+    ("P8", 2.0, 1, "Sin ayuda ni contacto"),
+    ("P9", 1.8, 1, "Sin filtros ni favoritos"),
+    ("P10", 1.5, 1, "Barra de progreso se quiebra"),
+    ("P11", 1.5, 1, "Textos de desarrollo visibles"),
+    ("P12", 1.0, 1, "Borde con contraste 1,90:1"),
+    ("P13", 1.0, 1, "aria-describedby roto"),
+]
+
+# Separación visual solo en el eje X para puntos con coordenadas iguales o muy cercanas
+desplazamiento = {
+    "P1": (-0.15, 0), "P3": (0.15, 0),
+    "P4": (-0.12, 0), "P5": (0.12, 0),
+    "P10": (-0.12, 0), "P11": (0.12, 0),
+    "P12": (-0.12, 0), "P13": (0.12, 0),
+}
+
+fig, ax = plt.subplots(figsize=(10, 7), dpi=200)
+
+ax.add_patch(Rectangle((2.5, 3.0), 1.0, 1.2, color="#f8c9c9", zorder=0))
+ax.add_patch(Rectangle((0.5, 3.0), 2.0, 1.2, color="#fde3d9", zorder=0))
+ax.add_patch(Rectangle((2.5, 0.0), 1.0, 3.0, color="#fdf0c9", zorder=0))
+ax.add_patch(Rectangle((0.5, 0.0), 2.0, 3.0, color="#e9f3ea", zorder=0))
+
+for label, sev, freq, nombre in hallazgos:
+    dx, dy = desplazamiento.get(label, (0, 0))
+    x, y = freq + dx, sev + dy
+    color = "#b03535" if sev >= 3 else "#c07a1e" if sev >= 2 else "#5d7d62"
+    ax.scatter(x, y, s=420, color=color, alpha=0.9,
+               edgecolor="white", linewidth=1.5, zorder=3)
+    ax.text(x, y, label, ha="center", va="center",
+            color="white", fontsize=7, fontweight="bold", zorder=4)
+
+ax.set_xlim(0.5, 3.5)
+ax.set_ylim(0, 4.2)
+ax.set_xticks([1, 2, 3])
+ax.set_xticklabels(["Baja", "Media", "Alta"])
+ax.set_yticks([0, 1, 2, 3, 4])
+ax.set_xlabel("Frecuencia", fontsize=11, fontweight="bold")
+ax.set_ylabel("Severidad (0-4)", fontsize=11, fontweight="bold")
+ax.set_title("Matriz de priorización de hallazgos", fontsize=13,
+             fontweight="bold", pad=12)
+
+ax.text(3, 4.1, "CRÍTICO", ha="center", fontsize=8,
+        color="#8a2f2f", fontweight="bold")
+ax.text(1.5, 4.1, "IMPORTANTE", ha="center", fontsize=8,
+        color="#a35a2a", fontweight="bold")
+ax.text(3, 0.12, "MODERADO", ha="center", fontsize=8,
+        color="#8a7326", fontweight="bold")
+ax.text(1.5, 0.12, "BAJO", ha="center", fontsize=8,
+        color="#4f6b53", fontweight="bold")
+
+ax.grid(alpha=0.15)
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+plt.tight_layout()
+plt.savefig("matriz_priorizacion.png", bbox_inches="tight")
+plt.show()
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
+
+hallazgos = [
+    ("P1", 3.0, 3), ("P2", 3.2, 3), ("P3", 3.0, 3),
+    ("P4", 2.3, 2), ("P5", 2.2, 2), ("P6", 2.3, 1),
+    ("P7", 1.7, 2), ("P8", 2.0, 1), ("P9", 1.8, 1),
+    ("P10", 1.5, 1), ("P11", 1.5, 1), ("P12", 1.0, 1), ("P13", 1.0, 1),
+]
+
+# Separación visual solo en X para puntos con coordenadas iguales o cercanas
+desplaz = {"P1": (-0.15, 0), "P3": (0.15, 0), "P4": (-0.12, 0), "P5": (0.12, 0),
+           "P10": (-0.12, 0), "P11": (0.12, 0), "P12": (-0.12, 0), "P13": (0.12, 0)}
+
+# Zonas según el índice de prioridad = severidad x frecuencia
+xx, yy = np.meshgrid(np.linspace(0.5, 3.5, 400), np.linspace(0, 4.2, 400))
+indice = xx * yy
+
+fig, ax = plt.subplots(figsize=(10, 7), dpi=200)
+ax.contourf(xx, yy, indice, levels=[0, 2, 3, 6, 100],
+            colors=["#e9f3ea", "#fdf0c9", "#fde3d9", "#f8c9c9"], zorder=0)
+ax.contour(xx, yy, indice, levels=[2, 3, 6], colors="#999999",
+           linewidths=0.8, linestyles="--", zorder=1)
+
+for lab, sev, fr in hallazgos:
+    dx, dy = desplaz.get(lab, (0, 0))
+    ind = sev * fr
+    c = "#b03535" if ind >= 6 else "#c07a1e" if ind >= 3 else "#a8892b" if ind >= 2 else "#5d7d62"
+    ax.scatter(fr + dx, sev + dy, s=420, color=c, edgecolor="white",
+               linewidth=1.5, zorder=3)
+    ax.text(fr + dx, sev + dy, lab, ha="center", va="center",
+            color="white", fontsize=7, fontweight="bold", zorder=4)
+
+leyenda = [Patch(facecolor="#f8c9c9", label="Crítico (índice ≥ 6,0)"),
+           Patch(facecolor="#fde3d9", label="Importante (3,0 a 5,9)"),
+           Patch(facecolor="#fdf0c9", label="Moderado (2,0 a 2,9)"),
+           Patch(facecolor="#e9f3ea", label="Bajo (< 2,0)")]
+ax.legend(handles=leyenda, loc="upper left", fontsize=8,
+          title="Índice = severidad × frecuencia", framealpha=0.95)
+
+ax.set_xlim(0.5, 3.5)
+ax.set_ylim(0, 4.2)
+ax.set_xticks([1, 2, 3])
+ax.set_xticklabels(["Baja", "Media", "Alta"])
+ax.set_xlabel("Frecuencia", fontweight="bold")
+ax.set_ylabel("Severidad (0-4)", fontweight="bold")
+ax.set_title("Matriz de priorización de hallazgos", fontweight="bold")
+
+plt.tight_layout()
+plt.savefig("matriz_priorizacion.png", bbox_inches="tight")
+plt.show()
